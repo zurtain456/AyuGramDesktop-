@@ -22,6 +22,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/click_handler_types.h"
 #include "core/shortcuts.h"
 #include "core/update_checker.h"
+#include "ayu/ui/fork_update_text.h"
 #include "data/components/recent_peers.h"
 #include "data/components/sponsored_messages.h"
 #include "data/data_changes.h"
@@ -2680,15 +2681,14 @@ void Widget::checkUpdateStatus() {
 		}
 		_updateTelegram.create(
 			this,
-			tr::ayu_UpdateAyuGram(tr::now),
+			ForkUpdate::Label(tr::lng_update_telegram(tr::now)),
 			st::dialogsUpdateButton,
 			st::dialogsInstallUpdate,
 			st::dialogsInstallUpdateOver,
 			true);
 		_updateTelegram->show();
-		_updateTelegram->setClickedCallback([] {
-			Core::checkReadyUpdate();
-			Core::Restart();
+		_updateTelegram->setClickedCallback([=] {
+			controller()->showToast(ForkUpdate::Unavailable());
 		});
 		if (_connecting) {
 			_connecting->raise();

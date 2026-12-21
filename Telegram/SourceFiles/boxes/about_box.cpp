@@ -9,7 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/platform/base_platform_info.h"
 #include "core/application.h"
-#include "core/file_utilities.h"
+#include "ayu/ui/fork_update_text.h"
 #include "core/update_channel.h"
 #include "core/update_checker.h"
 #include "core/version.h"
@@ -34,32 +34,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtGui/QGuiApplication>
 #include <QtGui/QClipboard>
 
-// AyuGram includes
-#include "data/data_chat_participant_status.h"
-#include "window/window_session_controller.h"
-#include "window/window_session_controller_link_info.h"
-
-
-namespace {
-
-rpl::producer<TextWithEntities> Text() {
-	return tr::lng_about_text2(
-		lt_gpl_link,
-		rpl::single(tr::link(
-			"GNU GPL",
-			"https://github.com/AyuGram/AyuGramDesktop/blob/dev/LICENSE")),
-		lt_github_link,
-		rpl::single(tr::link(
-			"GitHub",
-			"https://github.com/AyuGram/AyuGramDesktop")),
-		tr::marked);
-}
-
-} // namespace
-
 void AboutBox(
 		not_null<Ui::GenericBox*> box,
-		Window::SessionController *controller) {
+		Window::SessionController *) {
 	box->setTitle(rpl::single(u"Unofficial Telegram Fork"_q));
 
 	auto layout = box->verticalLayout();
@@ -78,34 +55,23 @@ void AboutBox(
 			st::boxRowPadding.right(),
 			st::boxRowPadding.bottom()));
 	version->setClickedCallback([=] {
-		File::OpenUrl(Core::App().changelogLink());
+		box->showToast(ForkUpdate::Unavailable());
 	});
 
 	Ui::AddSkip(layout, st::aboutTopSkip);
 
-	const auto addText = [&](rpl::producer<TextWithEntities> text) {
-		const auto label = layout->add(
-			object_ptr<Ui::FlatLabel>(box, std::move(text), st::aboutLabel),
-			st::boxRowPadding);
-		label->setLinksTrusted();
-		Ui::AddSkip(layout, st::aboutSkip);
-	};
-
-	addText(Text());
+	const auto license = layout->add(
+		object_ptr<Ui::FlatLabel>(
+			box,
+			rpl::single(tr::link(
+				"GNU GPL v3",
+				"https://www.gnu.org/licenses/gpl-3.0.html")),
+			st::aboutLabel),
+		st::boxRowPadding);
+	license->setLinksTrusted();
+	Ui::AddSkip(layout, st::aboutSkip);
 
 	box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-	if (controller) {
-		const auto weak = base::make_weak(controller);
-		box->addLeftButton(rpl::single(u"@AyuGramReleases"_q), [=] {
-			box->closeBox();
-			if (const auto strong = weak.get()) {
-				strong->showPeerByLink(Window::PeerByLinkInfo{
-					.usernameOrId = u"ayugramreleases"_q,
-				});
-			}
-		});
-	}
-
 	box->setWidth(st::aboutWidth);
 }
 

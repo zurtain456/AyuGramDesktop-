@@ -19,7 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/click_handler_types.h"
 #include "core/core_settings.h"
 #include "core/local_url_handlers.h"
-#include "core/update_checker.h"
+#include "ayu/ui/fork_update_text.h"
 #include "data/data_changes.h"
 #include "data/data_document.h"
 #include "data/data_file_origin.h"
@@ -260,7 +260,7 @@ void Controller::Unsupported::setup(not_null<PeerData*> peer) {
 
 	_button = std::make_unique<Ui::RoundButton>(
 		wrap,
-		tr::ayu_UpdateAyuGram(),
+		tr::lng_update_telegram() | rpl::map(ForkUpdate::Label),
 		st::storiesUnsupportedUpdate);
 	_button->show();
 
@@ -287,7 +287,7 @@ void Controller::Unsupported::setup(not_null<PeerData*> peer) {
 	}, _button->lifetime());
 
 	_button->setClickedCallback([=] {
-		Core::UpdateApplication();
+		_controller->uiShow()->showToast(ForkUpdate::Unavailable());
 	});
 }
 
