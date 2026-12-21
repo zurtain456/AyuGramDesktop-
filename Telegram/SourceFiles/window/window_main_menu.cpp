@@ -115,13 +115,6 @@ constexpr auto kPlayStatusLimit = 12;
 		|| (now.month() == 1 && now.day() == 1);
 }
 
-[[nodiscard]] rpl::producer<TextWithEntities> SetStatusLabel(
-		not_null<Main::Session*> session) {
-	return tr::ayu_AyuPreferences() | rpl::map([](const QString &text) {
-		return tr::link(text);
-	});
-}
-
 } // namespace
 
 class MainMenu::ToggleAccountsButton final : public Ui::AbstractButton {
@@ -318,7 +311,6 @@ MainMenu::MainMenu(
 	_controller->session().user(),
 	st::mainMenuUserpic)
 , _toggleAccounts(this, &controller->session().account())
-, _setEmojiStatus(this, SetStatusLabel(&controller->session()))
 , _emojiStatusPanel(std::make_unique<Info::Profile::EmojiStatusPanel>())
 , _badge(std::make_unique<Info::Profile::Badge>(
 	this,
@@ -362,7 +354,6 @@ MainMenu::MainMenu(
 
 	setupUserpicButton();
 	setupAccountsToggle();
-	setupSetEmojiStatus();
 	setupAccounts();
 	setupArchive();
 	setupMenu();
@@ -400,7 +391,7 @@ MainMenu::MainMenu(
 	parentResized();
 
 	_telegram->setMarkedText(tr::link(
-		u"AyuGram Desktop"_q,
+		u"Unofficial Telegram Fork"_q,
 		u"https://ayugram.one"_q));
 	_telegram->setLinksTrusted();
 	// The canary version is too long for the "Version {version}" form.
@@ -677,12 +668,6 @@ void MainMenu::setupAccountsToggle() {
 	});
 }
 
-void MainMenu::setupSetEmojiStatus() {
-	_setEmojiStatus->overrideLinkClickHandler([=] {
-		_controller->showSettings(Settings::AyuMain::Id());
-	});
-}
-
 void MainMenu::parentResized() {
 	resize(st::mainMenuWidth, parentWidget()->height());
 }
@@ -690,10 +675,6 @@ void MainMenu::parentResized() {
 void MainMenu::showFinished() {
 	_showFinished = true;
 
-	_controller->checkHighlightControl(
-		u"main-menu/emoji-status"_q,
-		_setEmojiStatus,
-		Settings::SubsectionTitleHighlight());
 	_controller->checkHighlightControl(
 		u"main-menu/night-mode"_q,
 		_nightThemeToggle);
@@ -801,52 +782,6 @@ void MainMenu::setupMenu() {
 			controller->showPeerHistory(controller->session().user());
 		});
 
-		if (settings.showLReadToggleInDrawer()) {
-			addAction(
-				tr::ayu_LReadMessages(),
-				{ &st::ayuLReadMenuIcon }
-			)->setClickedCallback([=] {
-				auto &ghost = AyuSettings::ghost(&controller->session());
-				const auto prev = ghost.sendReadMessages();
-				ghost.setSendReadMessages(false);
-
-				const auto chats = controller->session().data().chatsList();
-				MarkAsReadChatList(chats);
-
-				ghost.setSendReadMessages(prev);
-			});
-		}
-
-		if (settings.showSReadToggleInDrawer()) {
-			const auto callback = [=](Fn<void()> &&close) {
-				auto &ghost = AyuSettings::ghost(&controller->session());
-				const auto prev = ghost.sendReadMessages();
-				ghost.setSendReadMessages(true);
-
-				auto chats = controller->session().data().chatsList();
-				MarkAsReadChatList(chats);
-
-				// slight delay for forums to send packets
-				dispatchToMainThread(crl::guard(controller, [=] {
-					AyuSettings::ghost(
-						&controller->session()
-					).setSendReadMessages(prev);
-				}), 200);
-				close();
-			};
-
-			addAction(
-				tr::ayu_SReadMessages(),
-				{ &st::ayuSReadMenuIcon }
-			)->setClickedCallback([=] {
-				controller->show(Ui::MakeConfirmBox({
-					.text = tr::ayu_ReadConfirmationBoxQuestion(),
-					.confirmed = callback,
-					.confirmText = tr::ayu_ReadConfirmationBoxActionText(),
-				}));
-			});
-		}
-
 		const auto session = &controller->session();
 		if (settings.showMoneyInDrawer())
 		addBadgedAction(
@@ -947,35 +882,6 @@ void MainMenu::setupMenu() {
 
 	}
 
-	if (settings.showGhostToggleInDrawer()) {
-		const auto session = &controller->session();
-		auto ghostActiveChanges = settings.useGlobalGhostModeValue(
-		) | rpl::map([=](bool) {
-			return AyuSettings::ghost(session).ghostModeActiveValue();
-		}) | rpl::flatten_latest();
-
-		const auto ghostModeToggle = addAction(
-			tr::ayu_GhostModeToggle(),
-			{ &st::ayuGhostIcon }
-		)->toggleOn(std::move(ghostActiveChanges));
-
-		ghostModeToggle->toggledChanges(
-		) | rpl::on_next([=](bool ghostMode) {
-			AyuSettings::ghost(session).setGhostModeEnabled(ghostMode);
-		}, ghostModeToggle->lifetime());
-	}
-
-	if (settings.showStreamerToggleInDrawer()) {
-		const auto streamerModeToggle = addAction(
-			tr::ayu_StreamerModeToggle(),
-			{ &st::ayuStreamerModeMenuIcon }
-		)->toggleOn(settings.streamerModeValue());
-
-		streamerModeToggle->toggledChanges(
-		) | rpl::on_next([=](bool enabled) {
-			AyuSettings::getInstance().setStreamerMode(enabled);
-		}, streamerModeToggle->lifetime());
-	}
 }
 
 void MainMenu::resizeEvent(QResizeEvent *e) {
@@ -990,10 +896,6 @@ void MainMenu::updateControlsGeometry() {
 	if (_resetScaleButton) {
 		_resetScaleButton->moveToRight(0, 0);
 	}
-	_setEmojiStatus->moveToLeft(
-		st::mainMenuCoverStatusLeft,
-		st::mainMenuCoverStatusTop,
-		width());
 	_toggleAccounts->setGeometry(
 		0,
 		st::mainMenuCoverNameTop,

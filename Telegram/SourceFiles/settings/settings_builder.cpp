@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/settings_builder.h"
+#include "ayu/ui/settings/settings_main.h"
 
 #include "api/api_user_privacy.h"
 #include "apiwrap.h"
@@ -115,8 +116,18 @@ void SearchRegistry::add(
 std::vector<SearchEntry> SearchRegistry::collectAll(
 		not_null<Main::Session*> session) const {
 	auto result = std::vector<SearchEntry>();
+	const auto isForkSection = [&](Type section) {
+		while (section) {
+			if (section == AyuMain::Id()) {
+				return true;
+			}
+			const auto i = _sections.find(section);
+			section = (i == _sections.end()) ? nullptr : i->second->parentId;
+		}
+		return false;
+	};
 	for (const auto &[sectionId, meta] : _sections) {
-		if (meta->parentId) {
+		if (meta->parentId && !isForkSection(sectionId)) {
 			result.push_back({
 				.title = ResolveSectionTitle(*meta),
 				.section = sectionId,
@@ -125,6 +136,9 @@ std::vector<SearchEntry> SearchRegistry::collectAll(
 		}
 	}
 	for (const auto &entry : _indexers) {
+		if (isForkSection(entry.sectionId)) {
+			continue;
+		}
 		auto entries = entry.indexer(session);
 		result.insert(result.end(), entries.begin(), entries.end());
 	}

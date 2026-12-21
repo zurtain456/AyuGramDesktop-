@@ -66,9 +66,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtCore/QJsonDocument>
 #include <QtGui/QGuiApplication>
 
-// AyuGram includes
-#include "ayu/ui/settings/settings_main.h"
-#include "settings/settings_builder.h"
 
 
 namespace Settings {
@@ -79,11 +76,6 @@ const auto kOptionsClipboardPrefix = u"tdesktop-flags:"_q;
 struct DecodeOptionsResult {
 	bool ok = false;
 	QString json;
-};
-
-struct ResolvedReferrer {
-	QString controlId;
-	Type section = AyuMain::Id();
 };
 
 [[nodiscard]] QString EncodeOptionsToText(const QString &json) {
@@ -120,27 +112,6 @@ struct ResolvedReferrer {
 	result.ok = true;
 	result.json = QString::fromUtf8(decoded);
 	return result;
-}
-
-[[nodiscard]] ResolvedReferrer ResolveReferrer(
-		const QString &controlId,
-		not_null<Main::Session*> session) {
-	const auto &registry = Builder::SearchRegistry::Instance();
-	const auto entries = registry.collectAll(session);
-	for (const auto &entry : entries) {
-		if (!entry.section) {
-			continue;
-		}
-		if (entry.id == controlId || entry.altIds.contains(controlId)) {
-			return {
-				.controlId = entry.id,
-				.section = entry.section,
-			};
-		}
-	}
-	return {
-		.controlId = controlId,
-	};
 }
 
 [[nodiscard]] QString OptionReferrer(
@@ -310,6 +281,9 @@ QString AddOption(
 		rpl::producer<> reloadOptionsRequests,
 		rpl::producer<QString> query,
 		Fn<void(const QString&, not_null<QWidget*>)> registerHighlight) {
+	if (!OptionReferrer(option).isEmpty()) {
+		return {};
+	}
 	const auto name = option.name().isEmpty() ? option.id() : option.name();
 	const auto &description = option.description();
 
@@ -332,24 +306,12 @@ QString AddOption(
 		toggles->fire_copy(option.value());
 	}, lifetime);
 
-	const auto referrer = OptionReferrer(option);
 	const auto button = AddOptionRow(
 		inner,
 		name,
 		description,
-		!referrer.isEmpty() || option.relevant());
-	if (!referrer.isEmpty()) {
-		button->addClickHandler([=] {
-			const auto resolved = ResolveReferrer(
-				referrer,
-				&controller->session());
-			controller->setHighlightControlId(resolved.controlId);
-			controller->showSettings(resolved.section);
-			window->activate();
-		});
-	} else {
-		button->toggleOn(toggles->events_starting_with(option.value()));
-	}
+		option.relevant());
+	button->toggleOn(toggles->events_starting_with(option.value()));
 
 	if (registerHighlight) {
 		registerHighlight(u"experimental/"_q + option.id(), button);
@@ -357,8 +319,7 @@ QString AddOption(
 
 	SetupCopyDeepLink(window, button, option.id());
 
-	const auto restarter = (referrer.isEmpty()
-		&& option.relevant()
+	const auto restarter = (option.relevant()
 		&& option.restartRequired())
 		? button->lifetime().make_state<base::Timer>()
 		: nullptr;
@@ -372,7 +333,7 @@ QString AddOption(
 			}));
 		});
 	}
-	if (referrer.isEmpty()) {
+	{
 		button->toggledChanges(
 		) | rpl::on_next([=, &option](bool toggled) {
 			if (!option.relevant() && toggled != option.defaultValue()) {

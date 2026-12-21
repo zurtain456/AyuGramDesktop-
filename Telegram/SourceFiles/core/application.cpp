@@ -121,6 +121,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 // AyuGram includes
 #include "ayu/ayu_infra.h"
+#include "ayu/ui/settings/settings_main.h"
+#include "window/main_window.h"
+#include <QtWidgets/QApplication>
 #include "ayu/ayu_settings.h"
 #include "ayu/features/streamer_mode/streamer_mode.h"
 
@@ -769,6 +772,21 @@ bool Application::eventFilter(QObject *object, QEvent *e) {
 		updateNonIdle();
 		_inAppKeyPressed.fire({});
 		const auto event = static_cast<QKeyEvent*>(e);
+		const auto modifiers = event->modifiers() & ~Qt::KeypadModifier;
+		if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
+			&& modifiers == (Qt::ControlModifier | Qt::ShiftModifier)
+			&& !passcodeLocked()) {
+			const auto window = activeWindow();
+			if (window && !window->locked()
+				&& window->widget().get() == QApplication::activeWindow()) {
+				if (const auto session = window->sessionController()) {
+					if (!event->isAutoRepeat()) {
+						session->showSettings(::Settings::AyuMain::Id());
+					}
+					return true;
+				}
+			}
+		}
 		if (base::Platform::GlobalShortcuts::IsToggleFullScreenKey(event)
 			&& toggleActiveWindowFullScreen()) {
 			return true;
@@ -2259,7 +2277,7 @@ void Application::RegisterUrlScheme() {
 		.arguments = arguments,
 		.protocol = u"tg"_q,
 		.protocolName = u"Telegram Link"_q,
-		.shortAppName = u"AyuGram"_q,
+		.shortAppName = u"Unofficial Telegram Fork"_q,
 		.longAppName = QCoreApplication::applicationName(),
 		.displayAppName = AppName.utf16(),
 		.displayAppDescription = AppName.utf16(),

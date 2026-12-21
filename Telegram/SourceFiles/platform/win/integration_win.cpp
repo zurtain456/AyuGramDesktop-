@@ -162,11 +162,6 @@ void WindowsIntegration::refreshCustomJumpList() {
 
 	AddJumpListItem(
 		collection.get(),
-		tr::ayu_GhostModeShortcut(tr::now),
-		u"-ghost"_q,
-		Tray::GhostJumpListIconPath());
-	AddJumpListItem(
-		collection.get(),
 		tr::lng_quit_from_tray(tr::now),
 		u"-quit"_q,
 		Tray::QuitJumpListIconPath());

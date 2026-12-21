@@ -43,7 +43,7 @@ void ProcessLegacy(const QString &iconPath) {
 	const auto appdata = QDir::fromNativeSeparators(qgetenv("APPDATA"));
 	const auto pinned = appdata
 		+ u"/Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/"_q;
-	auto shortcut = pinned + u"AyuGram Desktop.lnk"_q;
+	auto shortcut = pinned + u"Unofficial Telegram Fork.lnk"_q;
 	if (!QFile::exists(shortcut)) {
 		shortcut = pinned + u"AyuGram.lnk"_q;
 	}
@@ -124,7 +124,7 @@ void ProcessNewShortcuts(const QString &iconPath) {
 	}
 
 	const auto shortcuts = {
-		path + u"AyuGram Desktop/AyuGram.lnk"_q,
+		path + u"Unofficial Telegram Fork/Unofficial Telegram Fork.lnk"_q,
 		path + u"AyuGram/AyuGram.lnk"_q,
 		path + u"AyuGram.lnk"_q,
 	};

@@ -71,7 +71,6 @@ private:
 	void setupUserpicButton();
 	void setupAccounts();
 	void setupAccountsToggle();
-	void setupSetEmojiStatus();
 	void setupEmojiStatusDismiss();
 	void setupArchive();
 	void setupMenu();
@@ -92,7 +91,6 @@ private:
 	Ui::Text::String _name;
 	int _nameVersion = 0;
 	object_ptr<ToggleAccountsButton> _toggleAccounts;
-	object_ptr<Ui::FlatLabel> _setEmojiStatus;
 	std::unique_ptr<Info::Profile::EmojiStatusPanel> _emojiStatusPanel;
 	std::unique_ptr<Info::Profile::Badge> _badge;
 	std::unique_ptr<Info::Profile::Badge> _exteraBadge;

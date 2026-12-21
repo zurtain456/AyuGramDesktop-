@@ -35,11 +35,6 @@ bool HandleSupport(
 	const Match &match,
 	const QVariant &context);
 
-bool HandleAyuSettings(
-	Window::SessionController *controller,
-	const Match &match,
-	const QVariant &context);
-
 [[nodiscard]] bool TryHandleSpotify(const QString &url);
 
 [[nodiscard]] bool IsWebUrl(const QUrl &url);

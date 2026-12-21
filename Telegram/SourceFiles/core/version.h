@@ -20,8 +20,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 // used in Updater.cpp and Setup.iss for Windows
 constexpr auto AppId = "{53F49750-6209-4FBF-9CA8-7A333C87D666}"_cs;
 constexpr auto AppNameOld = "AyuGram for Windows"_cs;
-constexpr auto AppName = "AyuGram Desktop"_cs;
+constexpr auto AppName = "Unofficial Telegram Fork"_cs;
+#ifdef _WIN32
+constexpr auto AppFile = "UnofficialTelegramFork"_cs;
+#else
 constexpr auto AppFile = "AyuGram"_cs;
+#endif
 constexpr auto AppVersion = 7005001;
 constexpr auto AppVersionStr = "7.5.1";
 constexpr auto AppBetaVersion = false;

@@ -28,30 +28,6 @@ namespace {
 
 constexpr auto kEasterEggToastDuration = crl::time(500);
 
-struct ResolvedSetting {
-	QString controlId;
-	::Settings::Type section = ::Settings::AyuMain::Id();
-};
-
-[[nodiscard]] ResolvedSetting ResolveSetting(
-		const QString &controlId,
-		not_null<::Main::Session*> session) {
-	const auto &registry = ::Settings::Builder::SearchRegistry::Instance();
-	const auto entries = registry.collectAll(session);
-	for (const auto &entry : entries) {
-		if (!entry.section) {
-			continue;
-		}
-		if (entry.id == controlId || entry.altIds.contains(controlId)) {
-			return {
-				.controlId = entry.id,
-				.section = entry.section,
-			};
-		}
-	}
-	return { .controlId = controlId };
-}
-
 } // namespace
 
 bool ResolveUser(
@@ -128,8 +104,7 @@ bool HandleAyu(
 	if (section == u"settings"_q
 		|| section == u"preferences"_q
 		|| section == u"prefs"_q) {
-		controller->showSettings(::Settings::AyuMain::Id());
-		controller->window().activate();
+		return false;
 	} else {
 		controller->showToast(u":3"_q, kEasterEggToastDuration);
 	}
@@ -144,32 +119,6 @@ bool HandleSupport(
 		return false;
 	}
 	controller->show(Box(Ui::FillDonateInfoBox, controller));
-	return true;
-}
-
-bool HandleAyuSettings(
-		Window::SessionController *controller,
-		const Match &match,
-		const QVariant &context) {
-	if (!controller) {
-		return false;
-	}
-
-	const auto params = url_parse_params(
-		match->captured(1),
-		qthelp::UrlParamNameTransform::ToLower);
-	const auto settingName = params.value(u"s"_q);
-
-	if (settingName.isEmpty()) {
-		controller->showSettings(::Settings::AyuMain::Id());
-	} else {
-		const auto resolved = ResolveSetting(
-			u"ayu/"_q + settingName,
-			&controller->session());
-		controller->window().setHighlightControlId(resolved.controlId);
-		controller->showSettings(resolved.section);
-	}
-	controller->window().activate();
 	return true;
 }
 

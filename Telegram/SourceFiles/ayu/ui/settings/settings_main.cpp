@@ -5,6 +5,13 @@
 //
 // Copyright @Radolyn, 2026
 #include "ayu/ui/settings/settings_main.h"
+#include "ayu/ui/settings/ayu_builder.h"
+#include "ayu/utils/telegram_helpers.h"
+#include "boxes/abstract_box.h"
+#include "ui/boxes/confirm_box.h"
+#include "main/main_session.h"
+#include "data/data_session.h"
+#include "styles/style_ayu_icons.h"
 
 #include "lang_auto.h"
 #include "ayu/ui/settings/settings_appearance.h"
@@ -72,7 +79,7 @@ void BuildVersionInfo(SectionBuilder &builder) {
 			.widget = object_ptr<Ui::FlatLabel>(
 				ctx.container,
 				rpl::single(
-					u"AyuGram Desktop v"_q
+					u"Unofficial Telegram Fork v"_q
 						+ QString::fromLatin1(AppVersionStr)),
 				st::boxTitle),
 			.align = style::al_top,
@@ -92,6 +99,60 @@ void BuildVersionInfo(SectionBuilder &builder) {
 	});
 }
 
+void BuildModeActions(SectionBuilder &builder) {
+	const auto controller = builder.controller();
+#if defined Q_OS_WIN || defined Q_OS_MAC
+	AyuBuilder::AyuSectionBuilder(builder).addSettingToggle({
+		.id = u"ayu/streamerMode"_q,
+		.title = tr::ayu_StreamerModeToggle(),
+		.getter = &AyuSettings::streamerMode,
+		.setter = &AyuSettings::setStreamerMode,
+		.icon = { &st::ayuStreamerModeMenuIcon },
+	});
+#endif
+	builder.addButton({
+		.title = tr::ayu_LReadMessages(),
+		.icon = { &st::ayuLReadMenuIcon },
+		.onClick = [=] {
+			auto &ghost = AyuSettings::ghost(&controller->session());
+			const auto prev = ghost.sendReadMessages();
+			ghost.setSendReadMessages(false);
+
+			const auto chats = controller->session().data().chatsList();
+			MarkAsReadChatList(chats);
+
+			ghost.setSendReadMessages(prev);
+		},
+	});
+	builder.addButton({
+		.title = tr::ayu_SReadMessages(),
+		.icon = { &st::ayuSReadMenuIcon },
+		.onClick = [=] {
+			const auto callback = [=](Fn<void()> &&close) {
+				auto &ghost = AyuSettings::ghost(&controller->session());
+				const auto prev = ghost.sendReadMessages();
+				ghost.setSendReadMessages(true);
+
+				auto chats = controller->session().data().chatsList();
+				MarkAsReadChatList(chats);
+
+				// slight delay for forums to send packets
+				dispatchToMainThread(crl::guard(controller, [=] {
+					AyuSettings::ghost(
+						&controller->session()
+					).setSendReadMessages(prev);
+				}), 200);
+				close();
+			};
+			controller->show(Ui::MakeConfirmBox({
+				.text = tr::ayu_ReadConfirmationBoxQuestion(),
+				.confirmed = callback,
+				.confirmText = tr::ayu_ReadConfirmationBoxActionText(),
+			}));
+		},
+	});
+}
+
 void BuildCategories(SectionBuilder &builder) {
 	builder.addSkip();
 	builder.addSkip();
@@ -103,7 +164,7 @@ void BuildCategories(SectionBuilder &builder) {
 	builder.addSubsectionTitle(tr::ayu_CategoriesHeader());
 
 	builder.addSectionButton({
-		.title = rpl::single(u"AyuGram"_q),
+		.title = tr::ayu_GhostModeToggle(),
 		.targetSection = AyuGhost::Id(),
 		.icon = { &st::menuIconGroupReactions },
 	});
@@ -198,6 +259,7 @@ const auto kMeta = BuildHelper({
 	BuildLogo(builder);
 	builder.addSkip();
 	BuildVersionInfo(builder);
+	BuildModeActions(builder);
 	BuildCategories(builder);
 	BuildLinks(builder);
 });
